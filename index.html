@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Estatística</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #0284c7;
+      --ok: #22c55e;
+      --err: #ef4444;
+      --warn: #f59e0b;
+      --border: #334155;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    header {
+      padding: calc(10px + var(--safe-top)) 14px 10px;
+      background: rgba(15,23,42,.95);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      flex-shrink: 0;
+    }
+    header h1 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
+    header .sub { font-size: 12px; color: var(--muted); }
+    .icon-btn {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+
+    main {
+      flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 12px 12px calc(86px + var(--safe-bottom));
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px; margin-bottom: 12px;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .btn {
+      width: 100%; border: none; border-radius: 14px; padding: 14px;
+      font-size: 16px; font-weight: 700; cursor: pointer;
+      background: var(--accent); color: #082f49;
+    }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn.secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn.danger { background: rgba(239,68,68,.15); color: #fca5a5; border: 1px solid rgba(239,68,68,.35); }
+
+    input[type="text"], input[type="number"] {
+      width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--text); font-size: 16px; outline: none;
+    }
+    input[type="text"]:focus, input[type="number"]:focus { border-color: var(--accent); }
+
+    .player-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 12px; margin-top: 8px;
+    }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; background: rgba(56,189,248,.15); color: var(--accent);
+    }
+    .badge.ok { background: rgba(34,197,94,.18); color: #86efac; }
+    .badge.err { background: rgba(239,68,68,.18); color: #fca5a5; }
+    .badge.warn { background: rgba(245,158,11,.18); color: #fde68a; }
+
+    .seg {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;
+    }
+    .seg button {
+      padding: 12px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--text); font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    .seg button.active.lose { background: rgba(239,68,68,.2); border-color: var(--err); color: #fca5a5; }
+    .seg button.active.win { background: rgba(34,197,94,.2); border-color: var(--ok); color: #86efac; }
+
+    .stepper {
+      display: flex; align-items: center; gap: 8px;
+    }
+    .stepper button {
+      width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--text); font-size: 22px; font-weight: 700; cursor: pointer;
+    }
+    .stepper .val {
+      min-width: 34px; text-align: center; font-size: 20px; font-weight: 800;
+    }
+
+    .alert {
+      padding: 10px 12px; border-radius: 12px; font-size: 13px; margin-bottom: 12px;
+      border: 1px solid var(--border); background: var(--card-2);
+    }
+    .alert.err { border-color: rgba(239,68,68,.45); background: rgba(239,68,68,.12); color: #fecaca; }
+    .alert.ok { border-color: rgba(34,197,94,.45); background: rgba(34,197,94,.12); color: #bbf7d0; }
+    .alert.warn { border-color: rgba(245,158,11,.45); background: rgba(245,158,11,.12); color: #fef3c7; }
+
+    nav.bottom {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      padding: 8px 10px calc(8px + var(--safe-bottom));
+      background: rgba(15,23,42,.97); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    }
+    nav.bottom button {
+      border: none; background: transparent; color: var(--muted);
+      padding: 8px 6px; border-radius: 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    nav.bottom button.active { background: var(--card); color: var(--accent); }
+
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,.72); z-index: 50;
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%; max-height: 86dvh; overflow-y: auto; background: var(--bg);
+      border-top-left-radius: 20px; border-top-right-radius: 20px;
+      border-top: 1px solid var(--border); padding: 16px 14px calc(24px + var(--safe-bottom));
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    .center { text-align: center; }
+    .right { text-align: right; }
+    .muted { color: var(--muted); }
+    .empty { text-align: center; padding: 24px 12px; color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Estatística</h1>
+      <div class="sub" id="headerSub">Configure os jogadores</div>
+    </div>
+    <button class="icon-btn" onclick="openRules()">Regras</button>
+  </header>
+
+  <main id="app"></main>
+
+  <nav class="bottom" id="nav" style="display:none">
+    <button id="tab-round" class="active" onclick="setTab('round')">Rodada</button>
+    <button id="tab-score" onclick="setTab('score')">Placar</button>
+    <button id="tab-hist" onclick="setTab('hist')">Histórico</button>
+  </nav>
+
+  <div class="modal-bg" id="rulesModal" onclick="if(event.target===this) closeRules()">
+    <div class="modal">
+      <div class="row" style="margin-bottom:10px">
+        <strong style="font-size:17px">Regras — Estatística</strong>
+        <button class="icon-btn" onclick="closeRules()">Fechar</button>
+      </div>
+      <div class="card">
+        <div class="muted" style="font-size:12px;font-weight:700;margin-bottom:4px">HIERARQUIA</div>
+        <div style="font-size:14px">1 baralho · Cartas: <b>2</b> (mais fraca) até <b>Ás</b> (mais forte)</div>
+        <div style="font-size:14px;margin-top:4px">Naipes: <b>Copas &gt; Espadas &gt; Ouro &gt; Paus</b></div>
+      </div>
+      <div class="card">
+        <div class="muted" style="font-size:12px;font-weight:700;margin-bottom:4px">RODADA 1 (1 carta)</div>
+        <div style="font-size:14px">Cada jogador diz se <b>vence</b> ou <b>perde</b>. <b>Regra do 0 ou 2+:</b> ou ninguém diz que vence, ou pelo menos 2 dizem.</div>
+        <table class="tabular">
+          <thead><tr><th>Palpite</th><th>Resultado</th><th class="right">Pontos</th></tr></thead>
+          <tbody>
+            <tr><td>Vence</td><td>Venceu</td><td class="right">+2</td></tr>
+            <tr><td>Perde</td><td>Perdeu</td><td class="right">+1</td></tr>
+            <tr><td>Vence</td><td>Perdeu</td><td class="right">-1</td></tr>
+            <tr><td>Perde</td><td>Venceu</td><td class="right">-1</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="muted" style="font-size:12px;font-weight:700;margin-bottom:4px">RODADA 2+ (2+ cartas)</div>
+        <div style="font-size:14px"><b>Trava da soma:</b> a soma dos palpites não pode ser igual ao número de cartas da rodada.</div>
+        <div style="font-size:14px;margin-top:6px"><b>Quem define o naipe:</b> quem vence o turno puxa o próximo e define o naipe obrigatório (se os outros tiverem, devem seguir).</div>
+        <div class="muted" style="font-size:12px;margin-top:4px">Ex.: Turno 1: P1 puxa → P3 vence. Turno 2: <b>P3 puxa</b> e define o naipe.</div>
+        <table class="tabular">
+          <thead><tr><th>Exemplo</th><th class="center">Disse</th><th class="center">Fez</th><th class="right">Pontos</th></tr></thead>
+          <tbody>
+            <tr><td>Lari</td><td class="center">3</td><td class="center">3</td><td class="right">+4</td></tr>
+            <tr><td>Arthur</td><td class="center">3</td><td class="center">4</td><td class="right">-1</td></tr>
+            <tr><td>Clara</td><td class="center">3</td><td class="center">1</td><td class="right">-2</td></tr>
+            <tr><td>Zero exato</td><td class="center">0</td><td class="center">0</td><td class="right">+1</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="muted" style="font-size:12px;font-weight:700;margin-bottom:4px">ENTRE RODADAS</div>
+        <div style="font-size:14px">Terminou a rodada, recolhe todas as cartas, junta no baralho, embaralha e distribui a nova quantidade (sobe até o máximo igual e desce até 1).</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const KEY = 'estatistica_v1';
+    let state = loadState() || {
+      started: false,
+      players: [],
+      maxCards: 5,
+      roundsSeq: [],
+      roundIdx: 0,
+      phase: 'bids', // 'bids' | 'results' | 'done'
+      bids: {},
+      wins: {},
+      history: [],
+      tab: 'round',
+      newName: ''
+    };
+
+    function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+    function loadState() {
+      try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; }
+    }
+    function openRules() { document.getElementById('rulesModal').classList.add('open'); }
+    function closeRules() { document.getElementById('rulesModal').classList.remove('open'); }
+
+    function buildSeq(maxC) {
+      const seq = [];
+      for (let i = 1; i <= maxC; i++) seq.push(i);
+      for (let i = maxC - 1; i >= 1; i--) seq.push(i);
+      return seq;
+    }
+
+    function autoMax(n) { return n >= 2 ? Math.floor(52 / n) : 1; }
+
+    function addPlayer() {
+      const el = document.getElementById('playerInput');
+      const name = (el ? el.value : '').trim();
+      if (!name || state.players.length >= 10) return;
+      state.players.push({ id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2,6), name, score: 0 });
+      state.maxCards = Math.min(autoMax(state.players.length), Math.max(1, state.maxCards || autoMax(state.players.length)));
+      if (state.players.length === 2) state.maxCards = autoMax(2);
+      el.value = '';
+      save(); render();
+    }
+
+    function removePlayer(id) {
+      state.players = state.players.filter(p => p.id !== id);
+      if (state.players.length >= 2) state.maxCards = Math.min(state.maxCards, autoMax(state.players.length));
+      save(); render();
+    }
+
+    function startGame() {
+      if (state.players.length < 2) return;
+      const limit = autoMax(state.players.length);
+      state.maxCards = Math.max(1, Math.min(limit, state.maxCards || limit));
+      state.roundsSeq = buildSeq(state.maxCards);
+      state.roundIdx = 0;
+      state.phase = 'bids';
+      state.history = [];
+      state.players.forEach(p => p.score = 0);
+      resetRoundInputs();
+      state.started = true;
+      state.tab = 'round';
+      save(); render();
+    }
+
+    function resetRoundInputs() {
+      state.bids = {};
+      state.wins = {};
+      state.players.forEach(p => {
+        state.bids[p.id] = 0;
+        state.wins[p.id] = 0;
+      });
+    }
+
+    function calcPoints(cards, bid, win) {
+      if (cards === 1) {
+        if (bid === win) return win === 1 ? 2 : 1;
+        return -1;
+      }
+      if (bid === win) return 1 + win;
+      return -Math.abs(bid - win);
+    }
+
+    function setTab(t) { state.tab = t; save(); render(); }
+
+    function setBid(id, val, cards) {
+      state.bids[id] = Math.max(0, Math.min(cards, val));
+      save(); render();
+    }
+
+    function setWin(id, val, cards) {
+      state.wins[id] = Math.max(0, Math.min(cards, val));
+      save(); render();
+    }
+
+    function goResults() {
+      state.phase = 'results';
+      save(); render();
+    }
+
+    function backToBids() {
+      state.phase = 'bids';
+      save(); render();
+    }
+
+    function finishRound() {
+      const cards = state.roundsSeq[state.roundIdx];
+      const entry = {
+        roundNum: state.roundIdx + 1,
+        cards,
+        starter: state.players[state.roundIdx % state.players.length].name,
+        rows: state.players.map(p => {
+          const bid = state.bids[p.id] ?? 0;
+          const win = state.wins[p.id] ?? 0;
+          const pts = calcPoints(cards, bid, win);
+          p.score += pts;
+          return { id: p.id, name: p.name, bid, win, pts };
+        })
+      };
+      state.history.unshift(entry);
+      if (state.roundIdx + 1 >= state.roundsSeq.length) {
+        state.phase = 'done';
+        state.tab = 'score';
+      } else {
+        state.roundIdx += 1;
+        state.phase = 'bids';
+        resetRoundInputs();
+      }
+      save(); render();
+    }
+
+    function undoLastRound() {
+      if (!state.history.length) return;
+      const last = state.history.shift();
+      last.rows.forEach(r => {
+        const p = state.players.find(x => x.id === r.id);
+        if (p) p.score -= r.pts;
+      });
+      state.roundIdx = Math.max(0, last.roundNum - 1);
+      state.phase = 'results';
+      state.bids = {}; state.wins = {};
+      last.rows.forEach(r => { state.bids[r.id] = r.bid; state.wins[r.id] = r.win; });
+      state.tab = 'round';
+      save(); render();
+    }
+
+    function newGame() {
+      if (!confirm('Iniciar uma nova partida? O placar atual será zerado.')) return;
+      state.started = false;
+      state.players.forEach(p => p.score = 0);
+      state.history = [];
+      state.phase = 'bids';
+      state.roundIdx = 0;
+      save(); render();
+    }
+
+    function renderSetup() {
+      document.getElementById('nav').style.display = 'none';
+      document.getElementById('headerSub').textContent = 'Configure os jogadores';
+      const limit = autoMax(state.players.length);
+      const seq = state.players.length >= 2 ? buildSeq(Math.min(limit, state.maxCards || limit)) : [];
+      return `
+        <div class="card">
+          <div style="font-weight:700;margin-bottom:8px">Jogadores (${state.players.length}/10)</div>
+          <div class="row">
+            <input type="text" id="playerInput" placeholder="Nome do jogador" enterkeyhint="done" onkeydown="if(event.key==='Enter') addPlayer()" />
+            <button class="btn" style="width:auto;padding:12px 16px" onclick="addPlayer()">+</button>
+          </div>
+          ${state.players.length === 0 ? `<div class="empty">Nenhum jogador adicionado ainda.</div>` : ''}
+          ${state.players.map((p, i) => `
+            <div class="player-item">
+              <div><b>${i+1}.</b> ${escapeHtml(p.name)}</div>
+              <button class="icon-btn" style="padding:6px 10px" onclick="removePlayer('${p.id}')">Remover</button>
+            </div>
+          `).join('')}
+        </div>
+
+        ${state.players.length >= 2 ? `
+          <div class="card">
+            <div class="row">
+              <div>
+                <div style="font-weight:700">Máximo de cartas</div>
+                <div class="muted" style="font-size:12px">Limite com 1 baralho: ${limit}</div>
+              </div>
+              <div class="stepper">
+                <button onclick="state.maxCards=Math.max(1,state.maxCards-1);save();render()">−</button>
+                <div class="val tabular">${state.maxCards}</div>
+                <button onclick="state.maxCards=Math.min(${limit},state.maxCards+1);save();render()">+</button>
+              </div>
+            </div>
+            <div class="muted" style="font-size:12px;margin-top:8px">
+              Sanfona (${seq.length} rodadas): ${seq.slice(0,12).join(' · ')}${seq.length>12?' …':''}
+            </div>
+          </div>
+        ` : ''}
+
+        <button class="btn" ${state.players.length < 2 ? 'disabled' : ''} onclick="startGame()">
+          Começar partida
+        </button>
+      `;
+    }
+
+    function renderRound() {
+      if (state.phase === 'done') {
+        return `<div class="card" style="text-align:center">
+          <div style="font-size:20px;font-weight:800;margin-bottom:6px">Partida encerrada!</div>
+          <div class="muted" style="font-size:14px;margin-bottom:14px">Confira o ranking na aba Placar.</div>
+          <button class="btn" onclick="setTab('score')">Ver Placar Final</button>
+        </div>`;
+      }
+      const cards = state.roundsSeq[state.roundIdx];
+      const starter = state.players[state.roundIdx % state.players.length];
+      const sumBids = state.players.reduce((s, p) => s + (state.bids[p.id] ?? 0), 0);
+      const sumWins = state.players.reduce((s, p) => s + (state.wins[p.id] ?? 0), 0);
+      const invalidBid = cards === 1 ? sumBids === 1 : sumBids === cards;
+
+      let bidMsg = '';
+      if (cards === 1) {
+        bidMsg = sumBids === 1
+          ? `<div class="alert err"><b>Regra do 0 ou 2+:</b> apenas 1 jogador disse que vence. Ajuste o último palpite.</div>`
+          : `<div class="alert ok">Palpites válidos (${sumBids} ${sumBids === 1 ? 'vencedor' : 'vencedores'}).</div>`;
+      } else {
+        bidMsg = sumBids === cards
+          ? `<div class="alert err"><b>Trava da soma:</b> a soma dos palpites (${sumBids}) não pode ser igual a ${cards}.</div>`
+          : `<div class="alert ok">Soma dos palpites: <b class="tabular">${sumBids}</b> (meta diferente de ${cards}).</div>`;
+      }
+
+      if (state.phase === 'bids') {
+        return `
+          <div class="card">
+            <div class="row">
+              <div>
+                <div class="badge">Rodada ${state.roundIdx + 1} / ${state.roundsSeq.length}</div>
+                <div style="font-size:20px;font-weight:800;margin-top:4px">${cards} ${cards === 1 ? 'carta' : 'cartas'}</div>
+              </div>
+              <div class="right">
+                <div class="muted" style="font-size:12px">Começa falando</div>
+                <div style="font-weight:800;color:var(--accent)">${escapeHtml(starter.name)}</div>
+              </div>
+            </div>
+          </div>
+          ${bidMsg}
+          ${state.players.map(p => `
+            <div class="card">
+              <div class="row">
+                <div style="font-weight:700;font-size:16px">${escapeHtml(p.name)}</div>
+                <div class="muted tabular" style="font-size:12px">Placar: ${p.score}</div>
+              </div>
+              ${cards === 1 ? `
+                <div class="seg">
+                  <button class="${state.bids[p.id]===0?'active lose':''}" onclick="setBid('${p.id}',0,1)">Perde</button>
+                  <button class="${state.bids[p.id]===1?'active win':''}" onclick="setBid('${p.id}',1,1)">Vence</button>
+                </div>
+              ` : `
+                <div class="row" style="margin-top:10px">
+                  <span class="muted" style="font-size:13px">Turnos previstos</span>
+                  <div class="stepper">
+                    <button onclick="setBid('${p.id}',${(state.bids[p.id]??0)-1},${cards})">−</button>
+                    <div class="val tabular">${state.bids[p.id]??0}</div>
+                    <button onclick="setBid('${p.id}',${(state.bids[p.id]??0)+1},${cards})">+</button>
+                  </div>
+                </div>
+              `}
+            </div>
+          `).join('')}
+          <button class="btn" ${invalidBid ? 'disabled' : ''} onclick="goResults()">Registrar resultados</button>
+        `;
+      }
+
+      const winWarn = sumWins !== cards
+        ? `<div class="alert warn">Soma das vitórias: <b class="tabular">${sumWins}</b> (esperado: <b class="tabular">${cards}</b>).</div>`
+        : `<div class="alert ok">Soma das vitórias confere com ${cards} ${cards===1?'turno':'turnos'}.</div>`;
+
+      return `
+        <div class="card">
+          <div class="row">
+            <div>
+              <div class="badge ok">Resultados · Rodada ${state.roundIdx + 1}</div>
+              <div style="font-size:18px;font-weight:800;margin-top:4px">${cards} ${cards===1?'carta':'cartas'}</div>
+            </div>
+            <button class="icon-btn" onclick="backToBids()">Voltar</button>
+          </div>
+        </div>
+        ${winWarn}
+        ${state.players.map(p => {
+          const bid = state.bids[p.id] ?? 0;
+          const win = state.wins[p.id] ?? 0;
+          const pts = calcPoints(cards, bid, win);
+          const ptsClass = pts > 0 ? 'ok' : (pts < 0 ? 'err' : '');
+          return `
+            <div class="card">
+              <div class="row">
+                <div>
+                  <div style="font-weight:700;font-size:16px">${escapeHtml(p.name)}</div>
+                  <div class="muted" style="font-size:12px">Palpite: ${cards===1?(bid===1?'Vence':'Perde'):bid}</div>
+                </div>
+                <span class="badge ${ptsClass} tabular">${pts > 0 ? '+'+pts : pts} pts</span>
+              </div>
+              ${cards === 1 ? `
+                <div class="seg">
+                  <button class="${win===0?'active lose':''}" onclick="setWin('${p.id}',0,1)">Perdeu</button>
+                  <button class="${win===1?'active win':''}" onclick="setWin('${p.id}',1,1)">Venceu</button>
+                </div>
+              ` : `
+                <div class="row" style="margin-top:10px">
+                  <span class="muted" style="font-size:13px">Turnos vencidos</span>
+                  <div class="stepper">
+                    <button onclick="setWin('${p.id}',${win-1},${cards})">−</button>
+                    <div class="val tabular">${win}</div>
+                    <button onclick="setWin('${p.id}',${win+1},${cards})">+</button>
+                  </div>
+                </div>
+              `}
+            </div>
+          `;
+        }).join('')}
+        <button class="btn" onclick="finishRound()">Confirmar rodada</button>
+      `;
+    }
+
+    function renderScore() {
+      const sorted = [...state.players].sort((a, b) => b.score - a.score);
+      const medals = ['🥇', '🥈', '🥉'];
+      return `
+        <div class="card">
+          <div style="font-weight:800;font-size:17px;margin-bottom:8px">Ranking</div>
+          ${sorted.map((p, i) => `
+            <div class="player-item">
+              <div style="font-size:16px;font-weight:700">${medals[i] || (i+1)+'.'} ${escapeHtml(p.name)}</div>
+              <div class="tabular" style="font-size:20px;font-weight:800;color:${p.score>=0?'#86efac':'#fca5a5'}">${p.score}</div>
+            </div>
+          `).join('')}
+        </div>
+        <button class="btn danger" onclick="newGame()">Nova partida</button>
+      `;
+    }
+
+    function renderHist() {
+      if (!state.history.length) return `<div class="empty">Nenhuma rodada finalizada ainda.</div>`;
+      return `
+        <button class="btn secondary" style="margin-bottom:12px" onclick="undoLastRound()">Editar / desfazer última rodada</button>
+        ${state.history.map(h => `
+          <div class="card">
+            <div class="row" style="margin-bottom:6px">
+              <b>Rodada ${h.roundNum} · ${h.cards} ${h.cards===1?'carta':'cartas'}</b>
+              <span class="muted" style="font-size:12px">Abriu: ${escapeHtml(h.starter)}</span>
+            </div>
+            <table class="tabular">
+              <thead><tr><th>Jogador</th><th class="center">Disse</th><th class="center">Fez</th><th class="right">Pts</th></tr></thead>
+              <tbody>
+                ${h.rows.map(r => `
+                  <tr>
+                    <td>${escapeHtml(r.name)}</td>
+                    <td class="center">${h.cards===1?(r.bid===1?'V':'P'):r.bid}</td>
+                    <td class="center">${h.cards===1?(r.win===1?'V':'P'):r.win}</td>
+                    <td class="right" style="color:${r.pts>=0?'#86efac':'#fca5a5'};font-weight:700">${r.pts>0?'+'+r.pts:r.pts}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `).join('')}
+      `;
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+      if (!state.started) {
+        app.innerHTML = renderSetup();
+        return;
+      }
+      document.getElementById('nav').style.display = 'grid';
+      document.getElementById('headerSub').textContent = state.phase === 'done'
+        ? 'Partida encerrada'
+        : `Rodada ${state.roundIdx + 1}/${state.roundsSeq.length} · ${state.roundsSeq[state.roundIdx]} ${state.roundsSeq[state.roundIdx]===1?'carta':'cartas'}`;
+      ['round','score','hist'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('active', state.tab === t);
+      });
+      if (state.tab === 'round') app.innerHTML = renderRound();
+      if (state.tab === 'score') app.innerHTML = renderScore();
+      if (state.tab === 'hist') app.innerHTML = renderHist();
+    }
+
+    render();
+  </script>
+</body>
+</html>
